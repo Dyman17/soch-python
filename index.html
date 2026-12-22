@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Подготовка к СОЧ по Python с нуля: множества, срезы, методы строк, пробный вариант.">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>СОЧ по Python</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: учебник в одну колонку + липкое оглавление; главный мотив — ячейки с индексами, как в слайдах учителя */
+:root{
+  --bg:#F1F4F7;--surface:#FFFFFF;--ink:#14212B;--muted:#4C5D6A;--line:#CBD6DE;--accent:#1D5C9E;--on-accent:#FFFFFF;
+  --mark:#FFD84D;--on-mark:#2B2200;--good:#1B7040;--bad:#AE3226;--code:#E7EDF2;
+  --sans:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10181F;--surface:#18232C;--ink:#E6EDF2;--muted:#A3B3BF;--line:#34444F;--accent:#86B9EE;--on-accent:#0C1B2A;
+  --mark:#F2C93C;--on-mark:#2B2200;--good:#74CF97;--bad:#F2968B;--code:#0B1218;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181F;--surface:#18232C;--ink:#E6EDF2;--muted:#A3B3BF;--line:#34444F;--accent:#86B9EE;--on-accent:#0C1B2A;
+  --mark:#F2C93C;--on-mark:#2B2200;--good:#74CF97;--bad:#F2968B;--code:#0B1218;color-scheme:dark}
+*{box-sizing:border-box;font-variant-ligatures:none}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--sans)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:32px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:32px}
+.wrap>*{min-width:0}
+h1{font-size:36px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.25;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;margin:32px 0 8px}
+p,ul,ol{margin:0 0 12px;max-width:65ch}
+li{margin-bottom:4px}
+a{color:var(--accent)}
+section{padding-top:48px}
+nav ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 16px}
+nav li{margin:0}
+nav a{display:block;padding:12px 0;text-decoration:none}
+nav a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.92em;background:var(--code);padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:400 14px/1.6 var(--mono);background:var(--code);padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 16px}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.scroll{overflow-x:auto;margin-bottom:16px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 16px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:14px}
+td code{white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 16px/1.25 var(--sans);min-height:48px;padding:8px 20px;border-radius:24px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+button:hover{background:var(--code)}
+button.main,button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+button.main:hover{opacity:.9}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.tool{background:var(--surface);border-radius:12px;padding:24px 16px;margin:16px 0 24px}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+input,textarea{font:400 16px/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:8px;padding:8px 12px;min-height:48px;width:100%;min-width:0}
+textarea{min-height:168px;resize:vertical;white-space:pre;overflow-x:auto}
+.cells{display:flex;gap:4px;overflow-x:auto;padding-block:8px;margin-block:16px 8px}
+.cell{flex:none;width:44px;text-align:center;font:400 14px/1.4 var(--mono);color:var(--muted)}
+.cell b{display:grid;place-items:center;height:48px;font-size:20px;font-weight:600;color:var(--ink);background:var(--code);border-radius:4px;margin-block:4px}
+.cell.on b{background:var(--mark);color:var(--on-mark)}
+.out{font:600 20px/1.4 var(--mono);margin:0 0 4px;overflow-wrap:anywhere}
+.venn{width:100%;max-width:440px;display:block}
+.venn text{font:600 20px var(--mono);fill:var(--ink)}
+.venn .rg{fill:transparent}.venn .rg.on{fill:var(--mark)}.venn .rg.on+text,.venn text.on{fill:var(--on-mark)}
+.venn .edge{fill:none;stroke:var(--muted);stroke-width:2}
+.q{padding-block:16px;border-top:1px solid var(--line)}
+.q p{margin-bottom:8px}
+.q pre{margin-bottom:12px}
+.q .row>input{flex:1 1 240px;width:auto}
+.fb{margin-top:12px}
+.fb p{margin-bottom:4px}
+.fb pre{margin:8px 0}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+.score{font-weight:600;font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line)}
+summary{padding-block:12px;min-height:48px;font-weight:600;cursor:pointer}
+.warn{color:var(--bad);font-weight:600}
+@media(min-width:960px){.wrap{grid-template-columns:200px minmax(0,1fr);gap:64px}
+ nav{position:sticky;top:24px;align-self:start}nav ol{display:block}nav a{padding:8px 0;font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav aria-label="Разделы"><ol>
+<li><a href="#map">Что будет</a></li><li><a href="#zero">Основа с нуля</a></li><li><a href="#sets">Множества</a></li><li><a href="#ops">Операции</a></li><li><a href="#cmp">Сравнение</a></li><li><a href="#index">Индексы и срезы</a></li><li><a href="#str">Методы строк</a></li><li><a href="#types">Структуры данных</a></li><li><a href="#prog">Две программы</a></li><li><a href="#errors">Ловушки</a></li><li><a href="#mock">Пробный СОЧ</a></li><li><a href="#answers">Ответы к Practice</a></li>
+</ol></nav>
+<main>
+<header id="map">
+<h1>СОЧ по Python: 2 четверть, 11 класс</h1>
+<p>Вся четверть укладывается в четыре умения: менять множества, резать строки, чистить текст и выбирать структуру данных. Читай по порядку. После каждой темы отвечай на вопросы, не подглядывая.</p>
+<h3>Вероятная карта вопросов</h3>
+<p>Собрана из заметок учителя к слайдам урока 6, где упомянут «SAT Updated Q1–11». Я считаю, что это и есть СОЧ. Твой вариант может отличаться.</p>
+<div class="scroll"><table><thead><tr><th>Вопрос</th><th>Тема</th><th>Что уметь</th></tr></thead><tbody>
+<tr><td>1–3</td><td><a href="#sets">Множества</a></td><td>Создать, добавить, удалить, посчитать</td></tr>
+<tr><td>4–5</td><td><a href="#ops">Операции</a>, <a href="#cmp">сравнение</a></td><td><code>| &amp; - ^</code> и <code>&lt;= &lt; ==</code></td></tr>
+<tr><td>6</td><td><a href="#prog">Программа с циклом</a></td><td>Прочитать <code>input()</code> в множество, объединить</td></tr>
+<tr><td>7–9</td><td><a href="#index">Индексы и срезы</a></td><td>Вывод среза, перестановка частей кода</td></tr>
+<tr><td>10</td><td><a href="#prog">Программа-отчёт</a></td><td>Очистить текст, <code>split</code>, множества, <code>join</code></td></tr>
+<tr><td>11</td><td><a href="#types">Структуры данных</a></td><td>Чем отличаются string, list, tuple, set</td></tr>
+</tbody></table></div>
+<p><strong>Если времени совсем мало:</strong> множества, операции, срезы, затем две программы. Это вопросы 1–10.</p>
+</header>
+
+<section id="zero"><h2>Основа с нуля</h2>
+<p>Программа выполняется сверху вниз, строка за строкой.</p>
+<pre><code>name = "Dana"          # = кладёт значение в переменную
+print(name)            # print показывает на экране: Dana
+code = input()         # input ждёт, пока введут текст
+
+for i in range(3):     # повторить 3 раза: i = 0, 1, 2
+    print(i)           # отступ 4 пробела = внутри цикла
+print("end")           # без отступа = после цикла, один раз</code></pre>
+<ul>
+<li><code>"текст"</code> в кавычках — строка. <code>12</code> без кавычек — число.</li>
+<li>Одно <code>=</code> записывает. Два <code>==</code> спрашивают «равно?» и дают <code>True</code> или <code>False</code>.</li>
+<li>Функция пишется перед скобками: <code>len(s)</code>. Метод пишется через точку: <code>s.add(7)</code>.</li>
+<li>Всё после <code>#</code> — комментарий, Python его не читает.</li>
+</ul></section>
+
+<section id="sets"><h2>Множества (sets)</h2>
+<p>Множество — мешок без повторов и без порядка. Положил одно и то же дважды, внутри всё равно один экземпляр. Номеров мест нет, поэтому <code>s[0]</code> не работает.</p>
+<pre><code>s = {2, 2, 5}      # {2, 5}
+empty = set()      # пустое множество; {} создаёт словарь!
+set([3, 3, 8])     # {3, 8}, список без повторов
+len(s)             # 2
+5 in s             # True
+4 not in s         # True</code></pre>
+<div class="scroll"><table><thead><tr><th>Метод</th><th>Что делает</th><th>На что смотреть</th></tr></thead><tbody>
+<tr><td><code>s.add(7)</code></td><td>Добавляет одно значение</td><td>Уже есть — ничего не меняется</td></tr>
+<tr><td><code>s.update([5, 7])</code></td><td>Добавляет несколько</td><td>Нужен список в скобках</td></tr>
+<tr><td><code>s.remove(2)</code></td><td>Удаляет значение</td><td>Нет такого — <code>KeyError</code></td></tr>
+<tr><td><code>s.discard(8)</code></td><td>Удаляет, если есть</td><td>Нет такого — ошибки не будет</td></tr>
+<tr><td><code>x = s.pop()</code></td><td>Вынимает произвольный элемент</td><td>Предсказать какой нельзя</td></tr>
+<tr><td><code>s.clear()</code></td><td>Опустошает</td><td>Печатается <code>set()</code></td></tr>
+<tr><td><code>del s</code></td><td>Удаляет переменную</td><td>Потом <code>print(s)</code> — <code>NameError</code></td></tr>
+</tbody></table></div>
+<p><span class="warn">Главная ловушка.</span> Эти методы меняют множество на месте и, кроме <code>pop()</code>, возвращают <code>None</code>. Пиши просто <code>s.add(4)</code>. Запись <code>s = s.add(4)</code> уничтожит множество.</p>
+<div data-drill="sets"></div></section>
+
+<section id="ops"><h2>Операции над множествами</h2>
+<p>Нажимай кнопки и смотри, какая часть закрашена. Здесь <code>A = {2, 4, 6}</code>, <code>B = {4, 6, 9}</code>.</p>
+<div class="tool">
+<div class="row" id="opbtns"></div>
+<svg class="venn" viewBox="0 0 440 240" role="img" aria-label="Диаграмма множеств A и B">
+<defs><clipPath id="cb"><circle cx="280" cy="125" r="100"/></clipPath>
+<mask id="nb"><rect width="440" height="240" fill="#fff"/><circle cx="280" cy="125" r="100" fill="#000"/></mask>
+<mask id="na"><rect width="440" height="240" fill="#fff"/><circle cx="160" cy="125" r="100" fill="#000"/></mask></defs>
+<circle class="rg" id="rA" cx="160" cy="125" r="100" mask="url(#nb)"/><circle class="rg" id="rB" cx="280" cy="125" r="100" mask="url(#na)"/><circle class="rg" id="rM" cx="160" cy="125" r="100" clip-path="url(#cb)"/>
+<circle class="edge" cx="160" cy="125" r="100"/><circle class="edge" cx="280" cy="125" r="100"/>
+<text x="50" y="40">A</text><text x="378" y="40">B</text>
+<text id="tA" x="110" y="132" text-anchor="middle">2</text><text id="tM" x="220" y="132" text-anchor="middle">4 6</text><text id="tB" x="330" y="132" text-anchor="middle">9</text></svg>
+<p class="out" id="opout" aria-live="polite"></p><p id="opwhy"></p>
+</div>
+<ul><li>Результат — новое множество. <code>A</code> и <code>B</code> не меняются.</li>
+<li>У вычитания важен порядок: <code>A - B</code> и <code>B - A</code> дают разное.</li>
+<li><code>(A | B) - (A &amp; B)</code> — то же самое, что <code>A ^ B</code>.</li></ul>
+<div data-drill="ops"></div></section>
+
+<section id="cmp"><h2>Сравнение множеств</h2>
+<p>Ответ всегда <code>True</code> или <code>False</code>. Порядок элементов не важен.</p>
+<div class="scroll"><table><thead><tr><th>Запись</th><th>Вопрос</th><th>Метод</th></tr></thead><tbody>
+<tr><td><code>A == B</code></td><td>Элементы одинаковые?</td><td></td></tr>
+<tr><td><code>A &lt;= B</code></td><td>Всё из A есть в B? (subset)</td><td><code>A.issubset(B)</code></td></tr>
+<tr><td><code>A &lt; B</code></td><td>Всё из A есть в B, и в B есть ещё что-то? (proper subset)</td><td></td></tr>
+<tr><td><code>A &gt;= B</code></td><td>A содержит всё из B? (superset)</td><td><code>A.issuperset(B)</code></td></tr>
+<tr><td><code>A &gt; B</code></td><td>A содержит всё из B и ещё что-то?</td><td></td></tr>
+<tr><td></td><td>Общих элементов нет?</td><td><code>A.isdisjoint(B)</code></td></tr>
+</tbody></table></div>
+<p>Равные множества проходят <code>&lt;=</code>, но не проходят <code>&lt;</code>. Слово <strong>proper</strong> в задании означает строгий знак без «равно».</p>
+<div data-drill="cmp"></div></section>
+
+<section id="index"><h2>Индексы и срезы</h2>
+<p>Счёт слева начинается с 0. Счёт справа начинается с −1. Пробелы и дефисы тоже занимают места.</p>
+<p>Срез <code>s[start:stop:step]</code> берёт start и <strong>не берёт</strong> stop. Попробуй разные числа. Пустое поле означает «до края».</p>
+<div class="tool">
+<label for="sl-s">Строка<input id="sl-s" maxlength="16" value="JOURNEY" autocomplete="off" spellcheck="false"></label>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px">
+<label for="sl-a">start<input id="sl-a" value="1" autocomplete="off"></label><label for="sl-b">stop<input id="sl-b" value="4" autocomplete="off"></label><label for="sl-c">step<input id="sl-c" value="" autocomplete="off"></label></div>
+<div class="cells" id="sl-cells" tabindex="0" aria-label="Символы и индексы"></div>
+<p class="out" id="sl-out" aria-live="polite"></p><p id="sl-why"></p>
+<div class="row" id="sl-ex"></div>
+</div>
+<h3>Как решать на бумаге</h3>
+<ol><li>Подпиши индексы над каждым символом.</li><li>Поставь палец на start.</li><li>Шагай на step: плюс вправо, минус влево.</li><li>Остановись <strong>перед</strong> stop.</li></ol>
+<h3>Списки и кортежи</h3>
+<pre><code>names = ["Ash", "Elm"]
+names[1]        # "Elm", второй элемент целиком
+names[1][0]     # "E", первая буква второго элемента
+point = (8, 3)
+point[-1]       # 3
+point + (5,)    # (8, 3, 5), запятая обязательна</code></pre>
+<p>Индекса нет — <code>IndexError</code>. Срез за границу не ругается: <code>"JOURNEY"[5:20]</code> даёт <code>EY</code>.</p>
+<h3>Переставить части кода</h3>
+<pre><code>ref = "MATH-06-QB"
+print(ref[8:] + ":" + ref[:4] + ":" + ref[5:7])   # QB:MATH:06</code></pre>
+<p>Возьми три среза без дефисов и склей плюсами. Проще всего так: начало <code>[:n]</code>, конец <code>[-n:]</code>, середина <code>[a:b]</code>.</p>
+<div data-drill="index"></div></section>
+
+<section id="str"><h2>Методы строк</h2>
+<p>Строка неизменяема. Метод возвращает <strong>новую</strong> строку, старая остаётся прежней. Чтобы сохранить результат, запиши его: <code>name = name.upper()</code>.</p>
+<div class="scroll"><table><thead><tr><th>Код</th><th>Результат</th><th>Смысл</th></tr></thead><tbody>
+<tr><td><code>" red fox ".strip()</code></td><td><code>"red fox"</code></td><td>Убрать пробелы по краям</td></tr>
+<tr><td><code>"A B ".replace(" ", "")</code></td><td><code>"AB"</code></td><td>Убрать все пробелы</td></tr>
+<tr><td><code>"Red".upper()</code></td><td><code>"RED"</code></td><td>Заглавные; <code>lower()</code> — строчные</td></tr>
+<tr><td><code>"red fox".title()</code></td><td><code>"Red Fox"</code></td><td>Каждое слово с большой</td></tr>
+<tr><td><code>"banana".count("an")</code></td><td><code>2</code></td><td>Сколько раз встретилось</td></tr>
+<tr><td><code>"banana".find("na")</code></td><td><code>2</code></td><td>Индекс первого; нет — <code>-1</code></td></tr>
+<tr><td><code>"a.b".index(".")</code></td><td><code>1</code></td><td>То же; нет — <code>ValueError</code></td></tr>
+<tr><td><code>"Gate {}".format(7)</code></td><td><code>"Gate 7"</code></td><td>Подставить в <code>{}</code> по порядку</td></tr>
+<tr><td><code>len("A B!")</code></td><td><code>4</code></td><td>Длина, считая пробелы</td></tr>
+<tr><td><code>str(42)</code></td><td><code>"42"</code></td><td>Число в текст</td></tr>
+</tbody></table></div>
+<h3>split и join — пара наоборот</h3>
+<pre><code>parts = "oak,pine,oak".split(",")    # строка → список ['oak', 'pine', 'oak']
+line = " / ".join(parts)             # список → строка "oak / pine / oak"
+
+"bus,car van".split(",")   # ['bus', 'car van'], режет по запятой
+"bus,car van".split()      # ['bus,car', 'van'], режет по пробелам</code></pre>
+<p>Разделитель стоит <strong>перед</strong> <code>.join</code>. Внутри списка должны быть только строки, иначе <code>TypeError</code>.</p>
+<div data-drill="str"></div></section>
+
+<section id="types"><h2>Структуры данных</h2>
+<div class="scroll"><table><thead><tr><th>Свойство</th><th>String</th><th>List</th><th>Tuple</th><th>Set</th></tr></thead><tbody>
+<tr><td>Пример</td><td><code>"ABA"</code></td><td><code>[2, 2, 5]</code></td><td><code>(2, 2, 5)</code></td><td><code>{2, 5}</code></td></tr>
+<tr><td>Порядок (ordered)</td><td>Yes</td><td>Yes</td><td>Yes</td><td><strong>No</strong></td></tr>
+<tr><td>Повторы (repeats)</td><td>Yes</td><td>Yes</td><td>Yes</td><td><strong>No</strong></td></tr>
+<tr><td>Индекс (index)</td><td>Yes</td><td>Yes</td><td>Yes</td><td><strong>No</strong></td></tr>
+<tr><td>Склейка <code>+</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td><strong>No</strong></td></tr>
+<tr><td>Меняется (mutable)</td><td><strong>No</strong></td><td>Yes</td><td><strong>No</strong></td><td>Yes</td></tr>
+</tbody></table></div>
+<p>Запомни так: set отвечает No везде, кроме «меняется». List отвечает Yes везде. String и tuple отличаются от list только тем, что не меняются.</p>
+<h3>Готовые причины на английском</h3>
+<ul><li><strong>List:</strong> keeps order, allows repeats and items can be changed.</li><li><strong>Tuple:</strong> keeps order and its items cannot be replaced.</li><li><strong>Set:</strong> stores each value once and order does not matter.</li><li><strong>String:</strong> stores text.</li></ul>
+<div data-drill="types"></div></section>
+
+<section id="prog"><h2>Две программы, которые надо уметь написать</h2>
+<h3>Программа с циклом</h3>
+<p>Прочитать три кода, повторы выбросить, объединить с готовым множеством.</p>
+<pre><code>stored = {"W2", "W8"}
+returns = set()              # 1. пустое множество ДО цикла
+for step in range(3):        # 2. три повтора
+    tool = input()           # 3. читаем ВНУТРИ цикла
+    returns.add(tool)        # 4. добавляем ВНУТРИ цикла
+available = stored | returns # 5. объединяем ПОСЛЕ цикла
+print(available)
+print(len(available))</code></pre>
+<p>Ввели W8, Q6, Q6. Трассировка <code>returns</code>: <code>{"W8"}</code>, затем <code>{"W8", "Q6"}</code>, затем без изменений. Объединение содержит W2, W8, Q6, поэтому длина 3.</p>
+<h3>Программа-отчёт</h3>
+<p>Очистить две записи, сравнить, вывести красиво.</p>
+<pre><code>ridge = "  n01, e02,n01,w03  "
+valley = " E02, S04,S04 "
+
+r = ridge.replace(" ", "").upper()    # "N01,E02,N01,W03"
+v = valley.replace(" ", "").upper()   # "E02,S04,S04"
+r_codes = set(r.split(","))           # {"N01", "E02", "W03"}
+v_codes = set(v.split(","))           # {"E02", "S04"}
+
+print(len(r_codes ^ v_codes))             # 3
+print(" / ".join(r_codes - v_codes))      # N01 / W03, порядок любой</code></pre>
+<p>Здесь нужен <code>replace(" ", "")</code>, потому что пробелы есть и внутри. <code>strip()</code> убрал бы только крайние.</p>
+<h3>Перевод слов задания в код</h3>
+<div class="scroll"><table><thead><tr><th>В задании</th><th>Код</th></tr></thead><tbody>
+<tr><td>in either / at least one / combined</td><td><code>A | B</code></td></tr>
+<tr><td>in both / common / shared</td><td><code>A &amp; B</code></td></tr>
+<tr><td>only in A / in A but not in B</td><td><code>A - B</code></td></tr>
+<tr><td>in exactly one</td><td><code>A ^ B</code></td></tr>
+<tr><td>number of different / distinct</td><td><code>len(set(...))</code></td></tr>
+<tr><td>remove outer spaces</td><td><code>.strip()</code></td></tr>
+<tr><td>remove every space</td><td><code>.replace(" ", "")</code></td></tr>
+<tr><td>if present / without an error</td><td><code>.discard(x)</code></td></tr>
+<tr><td>arbitrary member</td><td><code>.pop()</code></td></tr>
+</tbody></table></div></section>
+
+<section id="errors"><h2>Ловушки</h2>
+<div class="scroll"><table><thead><tr><th>Код</th><th>Что будет</th><th>Почему</th></tr></thead><tbody>
+<tr><td><code>s = {}</code></td><td>Словарь</td><td>Пустое множество — <code>set()</code></td></tr>
+<tr><td><code>s = s.add(4)</code></td><td><code>None</code></td><td>Метод ничего не возвращает</td></tr>
+<tr><td><code>s.update("AB")</code></td><td>Добавит A и B</td><td>Строка разбирается по буквам; нужен <code>add</code></td></tr>
+<tr><td><code>s.remove(8)</code></td><td><code>KeyError</code></td><td>Элемента нет</td></tr>
+<tr><td><code>s[0]</code></td><td><code>TypeError</code></td><td>У множества нет индексов</td></tr>
+<tr><td><code>s + {3}</code></td><td><code>TypeError</code></td><td>Нужен <code>|</code></td></tr>
+<tr><td><code>pair[1] = "x"</code></td><td><code>TypeError</code></td><td>Tuple не меняется</td></tr>
+<tr><td><code>"River"[5]</code></td><td><code>IndexError</code></td><td>Последний индекс 4</td></tr>
+<tr><td><code>text.index("wait")</code></td><td><code>ValueError</code></td><td>Не найдено; <code>find</code> дал бы −1</td></tr>
+<tr><td><code>print(x)</code> после <code>del x</code></td><td><code>NameError</code></td><td>Переменной больше нет</td></tr>
+</tbody></table></div></section>
+
+<section id="mock"><h2>Пробный СОЧ</h2>
+<p>Вопросы придумал я по карте выше, это не настоящий вариант. Закрой теорию, реши всё и только потом проверяй. Порядок элементов множества может быть любым.</p>
+<div id="mockq"></div>
+<div class="row" style="margin-top:24px;align-items:center"><button class="main" id="mockgo">Проверить работу</button><span class="score" id="mockscore" aria-live="polite"></span></div>
+</section>
+
+<section id="answers"><h2>Ответы к Practice A–D</h2>
+<p>К файлу «Term Prep» учитель не приложил ответы. Сначала реши сам, потом сверяйся.</p>
+<details><summary>Practice A: множества</summary><pre><code>1  menu = {"tea", "water"}
+   drinks = set(orders)
+   number = len(drinks)            # 3
+2  bins.add(15)
+   bins.update([11, 16])
+   bins.remove(10)
+   bins.discard(18)
+3  True / False / 3
+4  chosen = pool.pop()
+   pool.clear()
+   del pool
+5  all_parcels = east.union(west)
+   both = east.intersection(west)
+   west_only = west.difference(east)
+   single = east.symmetric_difference(west)
+6  {4, 7, 9, 12, 13}
+   {7, 9}
+   {4, 12}
+   {4, 12, 13}
+7  P == Q  True     P != R  True
+   P &lt;= Q  True     P &lt; Q   False
+   R &gt;= P  True     Q &gt; P   False
+8  P.issubset(R)
+   R.issuperset(Q)
+   P.isdisjoint(Q)</code></pre></details>
+<details><summary>Practice B: индексы, срезы, структуры</summary><pre><code>1  print(cities[0])          # Riga
+   print(cities[-1][1])      # i
+   print(trip[1])            # 18
+   print(trip[-1][-1])       # M
+2  Snow / owfl / lake / nwlk / ekal / ekalfwonS
+3  tag[-2:] + "/" + tag[4:6] + "/" + tag[:3]
+4  name[5]    IndexError: last index is 4
+   name[2:5]  ver: here 5 is an excluded stop
+5  Property     String  List  Tuple  Set
+   Order        Yes     Yes   Yes    No
+   Repeats      Yes     Yes   Yes    No
+   Index        Yes     Yes   Yes    No
+   Changes      No      Yes   No     Yes
+   Uses +       Yes     Yes   Yes    No
+6  Coordinates  Tuple   fixed, ordered pair
+   Message      String  stores text
+   Visitor IDs  Set     each ID once, any order
+   Playlist     List    order, repeats, can change
+7  path[1] = "B"
+   path.append("D")
+   new_point = point + (2,)
+8  TypeError (tuple cannot change)
+   TypeError (set has no index)</code></pre></details>
+<details><summary>Practice C: методы строк</summary><pre><code>1  name = raw.strip()
+   lower_name = name.lower()
+   upper_name = name.upper()
+   title_name = name.title()
+2  13 / 2 / -1 / 8 / ValueError / True
+3  fixed = title.replace("_", " ")
+   position = fixed.find(" ")        # 4
+4  ['Park', 'Hill Bay']
+   ['Park,Hill', 'Bay']
+   a.split(",")
+   b.split()
+5  clean = raw.strip().upper()
+   fields = clean.split(",")
+   place = " / ".join(fields[:2])
+   message = "Trip {}: {}".format(number, place)
+6  TypeError: join needs strings, 12 is a number
+   print("-".join([items[0], str(items[1]), items[2]]))
+7  fruit = word.strip().title()
+   if fruit not in order:
+       order.append(fruit)
+   print(" &gt; ".join(order))
+8  Gate
+   Gateway
+   upper() returns a new string and it was not stored.</code></pre></details>
+<details><summary>Practice D: всё вместе</summary><pre><code>1  seen = set()
+   for i in range(5):
+       flower = input()
+       seen.add(flower)
+   flowers = last_week | seen
+   print(flowers)
+   print(len(flowers))
+2  location = ride[1]
+   code = location[-2:]
+   points.add(code)
+   print(points)                 # {'05', '12'}
+3  None      → s.update([4, 5]) on its own line
+   KeyError  → s.discard(9)
+4  labels = set()      # {} creates a dictionary
+   labels.add(code)    # update would add single characters
+5  unused = all_seats - (booked | scanned)      # {3, 6}
+   all_booked = scanned &lt;= booked               # False
+   used_count = len(booked | scanned)           # 4
+   separate = booked.isdisjoint(scanned)        # False
+6  South / T9 / QRT      Indices = 0, 3, 6
+7  for seat in booked:
+       print(seat)
+8  0 / NameError / TypeError</code></pre></details>
+</section>
+</main></div>
+
+<script>
+const D={
+sets:[
+["Сколько элементов?",'s = {4, 4, 9, 1}\nprint(len(s))',"t",["3"],"Повтор 4 хранится один раз."],
+["Создай пустое множество codes.","","c",["codes = set()"],"{} создаёт словарь."],
+["Добавь в bins сразу 11 и 16 одной командой.","bins = {10, 11, 12}","c",["bins.update([11, 16])","bins.update({11, 16})","bins.update((11, 16))","bins |= {11, 16}"],"Несколько значений — update и скобки внутри скобок."],
+["Удали 18, если есть, без ошибки.","bins = {10, 11, 12}","c",["bins.discard(18)"],"remove дал бы KeyError."],
+["Что напечатает?",'s = {1, 2}\ns = s.add(3)\nprint(s)',"t",["None"],"add меняет множество на месте и возвращает None."]],
+ops:[
+["Выпиши элементы east & west.","east = {4, 7, 9, 12}\nwest = {7, 9, 13}","s",["{7, 9}"],"Только общие."],
+["Теперь west - east.","east = {4, 7, 9, 12}\nwest = {7, 9, 13}","s",["{13}"],"Берём west и вычёркиваем всё, что есть в east."],
+["Теперь east ^ west.","east = {4, 7, 9, 12}\nwest = {7, 9, 13}","s",["{4, 12, 13}"],"Те, кто ровно в одном множестве."],
+["Напиши выражение: элементы, которые есть в music, но не в art.","","c",["music - art","music.difference(art)"],"Слева то множество, из которого берём."]],
+cmp:[
+["Что напечатает?","P = {6, 8}\nQ = {8, 6, 8}\nprint(P == Q)","t",["True"],"Порядок и повторы не важны."],
+["А здесь?","P = {6, 8}\nQ = {8, 6, 8}\nprint(P < Q)","t",["False"],"Множества равны, строгий знак этого не допускает."],
+["А здесь?","P = {6, 8}\nR = {6, 8, 10}\nprint(P < R, R <= P)","t",["True False"],"В R есть лишнее 10. Обратно: 10 нет в P."],
+["Проверь методом, что у P и Q нет общих элементов.","","c",["P.isdisjoint(Q)","Q.isdisjoint(P)"],"True, если пересечение пустое."]],
+index:[
+["Что напечатает?",'word = "Snowflake"\nprint(word[2:6])',"t",["owfl"],"Индексы 2, 3, 4, 5. Индекс 6 не входит."],
+["А здесь?",'word = "Snowflake"\nprint(word[-4:])',"t",["lake"],"Четыре последних символа."],
+["А здесь?",'word = "Snowflake"\nprint(word[1:8:2])',"t",["nwlk"],"Индексы 1, 3, 5, 7."],
+["А здесь?",'word = "Snowflake"\nprint(word[-1:-5:-1])',"t",["ekal"],"Идём влево: −1, −2, −3, −4. На −5 стоп."],
+["Напиши выражение: вторая буква последнего города. Город возьми отрицательным индексом.",'cities = ["Riga", "Rome", "Lima"]',"c",["cities[-1][1]","cities[-1][-3]","print(cities[-1][1])"],"Сначала город, потом буква в нём."],
+["Название ошибки?",'name = "River"\nprint(name[5])',"t",["IndexError"],"Пять букв, индексы 0–4."]],
+str:[
+["Что напечатает?",'text = "Go! Go! Stop!"\nprint(text.find("go"))',"t",["-1"],"Регистр важен: go с маленькой там нет."],
+["Какой список получится?",'"Park,Hill Bay".split(",")',"l",['["Park", "Hill Bay"]'],"Режем только по запятой, пробел остаётся."],
+["А здесь?",'"Park,Hill Bay".split()',"l",['["Park,Hill", "Bay"]'],"Режем по пробелу, запятая остаётся."],
+["Что напечатает?",'label = "Gate"\nlabel.upper()\nprint(label)',"t",["Gate"],"Результат upper() никуда не записали."],
+["Склей список parts через \" | \" (пробел, черта, пробел). Напиши выражение.","","j",['" | ".join(parts)'],"Разделитель, точка, join, список."],
+["Что напечатает?",'print("{}: {}".format("Lab", 24))',"t",["Lab: 24"],"Скобки заполняются по порядку."]],
+types:[
+["Одно слово по-английски: что выбрать для уникальных ID в любом порядке?","","i",["set"],"Без повторов и порядок не важен."],
+["Что выбрать для фиксированной пары координат?","","i",["tuple"],"Порядок есть, менять нельзя."],
+["Название ошибки?",'pair = ("red", "blue")\npair[1] = "gold"',"t",["TypeError"],"Tuple неизменяем."],
+["Можно ли сложить два множества плюсом? Yes или No.","","i",["no"],"Для объединения есть |."]]};
+const M=[
+["1. Создай множество bag из значений \"K1\", \"K4\", \"K1\", \"K7\".","","c",['bag = {"K1", "K4", "K1", "K7"}','bag = {"K1", "K4", "K7"}','bag = set(["K1", "K4", "K1", "K7"])'],"Фигурные скобки, строки в кавычках."],
+["2а. Одной командой добавь в bag \"K4\" и \"K9\".","","c",['bag.update(["K4", "K9"])','bag.update({"K4", "K9"})','bag.update(("K4", "K9"))','bag |= {"K4", "K9"}'],"update принимает список."],
+["2б. Удали \"K5\" так, чтобы не было ошибки, если его нет.","","c",['bag.discard("K5")'],"discard молчит, если элемента нет."],
+["3. Что напечатает программа?","s = {5, 8}\ns.add(8)\ns.update([1, 5])\ns.discard(9)\nprint(len(s))","t",["3"],"Остались 1, 5, 8."],
+["4а. Запиши результат (A | B) - (A & B).","A = {2, 5, 9}\nB = {5, 9, 11}","s",["{2, 11}"],"Всё минус общее: ровно в одном."],
+["4б. Напиши выражение для элементов B, которых нет в A.","","c",["B - A","B.difference(A)"],"B стоит слева."],
+["5а. Что напечатает программа?","X = {3, 7}\nY = {7, 3}\nprint(X < Y, X <= Y)","t",["False True"],"Равные множества: строго меньше нет, меньше или равно да."],
+["5б. Напиши сравнение: X — собственное подмножество (proper subset) Z.","","c",["X < Z","Z > X"],"Proper — строгий знак."],
+["6. Дано stock = {\"P1\", \"P5\"}. Создай пустое множество new, прочитай в цикле 4 кода и добавь их в new. Сохрани объединение в total. Выведи total и его размер.","","p",['stock = {"P1", "P5"}\nnew = set()\nfor i in range(4):\n    code = input()\n    new.add(code)\ntotal = stock | new\nprint(total)\nprint(len(total))'],"Проверь: set() до цикла, input и add с отступом, union и print без отступа."],
+["7а. Напиши выражение: первая буква последнего города (отрицательный индекс для города).",'cities = ["Aqtau", "Oral", "Taraz"]',"c",["cities[-1][0]","print(cities[-1][0])"],"Сначала город Taraz, потом буква T."],
+["7б. Что напечатает программа?",'item = ("QR", 45, "B7")\nprint(item[-1][1])',"t",["7"],"Последний элемент \"B7\", в нём индекс 1."],
+["8. Тремя срезами собери KZ:LAB:07. Напиши выражение.",'z = "LAB-07-KZ"',"slice",['z[-2:] + ":" + z[:3] + ":" + z[4:6]'],"Конец, начало, середина."],
+["9а. Что напечатает программа?",'w = "AVALANCHE"\nprint(w[1:5])',"t",["VALA"],"Индексы 1, 2, 3, 4."],
+["9б. А здесь?",'w = "AVALANCHE"\nprint(w[-1:-4:-1])',"t",["EHC"],"Индексы −1, −2, −3."],
+["9в. А здесь?",'w = "AVALANCHE"\nprint(w[::2])',"t",["AAACE"],"Индексы 0, 2, 4, 6, 8."],
+["10. Убери все пробелы, сделай заглавные буквы, раздели по запятым. Выведи количество кодов, которые есть ровно в одной записи. Затем выведи коды только из m через \" + \".",'m = " a12, b07,a12,c33 "\nk = " B07, d50,d50 "',"p",['m_codes = set(m.replace(" ", "").upper().split(","))\nk_codes = set(k.replace(" ", "").upper().split(","))\nprint(len(m_codes ^ k_codes))\nprint(" + ".join(m_codes - k_codes))\n\n# 3\n# A12 + C33'],"Порядок кодов во второй строке любой."],
+["11а. Одно слово: какая структура хранит повторы и позволяет заменить элемент по индексу?","","i",["list"],"Mutable, ordered, repeats."],
+["11б. Tuple поддерживает + ? Yes или No.","","i",["yes"],"Склейка создаёт новый tuple."],
+["11в. Set можно изменить после создания? Yes или No.","","i",["yes"],"Через add и remove, но не по индексу."]];
+
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const q=s=>s.replace(/[“”«»„']/g,'"').replace(/[‘’`]/g,'"').replace(/[–—−]/g,'-').trim();
+// пробелы вне кавычек не важны, внутри кавычек важны
+const code=s=>q(s).split(/("[^"]*")/).map((p,i)=>i%2?p:p.replace(/\s+/g,'')).join('');
+const items=s=>q(s).replace(/^set\(|\)$/g,'').replace(/[{}]/g,'').split(',').map(x=>x.trim().replace(/"/g,'')).filter(Boolean).sort().join('|');
+function pySlice(s,a,b,c){const n=s.length,st=c==null?1:c,r=[];if(!st)return null;
+ const fix=(v,lo,hi)=>v<0?Math.max(v+n,lo):Math.min(v,hi);
+ let i,e;if(st>0){i=a==null?0:fix(a,0,n);e=b==null?n:fix(b,0,n);for(;i<e;i+=st)r.push(i)}
+ else{i=a==null?n-1:fix(a,-1,n-1);e=b==null?-1:fix(b,-1,n-1);for(;i>e;i+=st)r.push(i)}return r}
+function evalSlices(v){ // для вопроса 8: три среза z и ":" через +
+ const p=code(v).replace(/^print\((.*)\)$/,'$1').split('+');let out='',k=0;
+ for(const x of p){if(x==='":"'){out+=':';continue}
+  const m=x.match(/^z\[(-?\d*):(-?\d*)(?::(-?\d*))?\]$/);if(!m)return null;k++;
+  const f=y=>y==null||y===''?null:+y,r=pySlice('LAB-07-KZ',f(m[1]),f(m[2]),f(m[3]));if(!r)return null;out+=r.map(i=>'LAB-07-KZ'[i]).join('')}
+ return k===3?out:null}
+function right(kind,v,ans){
+ if(!v.trim())return false;
+ if(kind==='s')return items(v)===items(ans[0]);
+ if(kind==='i')return ans.includes(v.trim().toLowerCase());
+ if(kind==='slice')return evalSlices(v)==='KZ:LAB:07';
+ if(kind==='t')return ans.some(a=>q(v).replace(/^"|"$/g,'').replace(/\s+/g,' ')===a);
+ return ans.some(a=>code(v)===code(a))}
+let uid=0;
+function make(d,solo,done){
+ const [text,src,kind,ans,why]=d,id='a'+(uid++),box=el('div','q');
+ const p=el('p');const l=el('label',null,text);l.htmlFor=id;l.style.fontSize='16px';p.append(l);box.append(p);
+ if(src)box.append(el('pre',null,src));
+ const f=el('form','row'),inp=el(kind==='p'?'textarea':'input');inp.id=id;inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','off');
+ f.append(inp);if(solo)f.append(el('button',null,'Проверить'));box.append(f);
+ const fb=el('div','fb');fb.setAttribute('aria-live','polite');fb.hidden=true;box.append(fb);
+ const st={ok:null};
+ function verdict(ok){st.ok=ok;done&&done()}
+ function check(){fb.hidden=false;fb.replaceChildren();
+  if(kind==='p'){fb.append(el('p',null,'Сверь с образцом. '+why),el('pre',null,ans[0]));self('Моя программа верна');verdict(false);return}
+  const ok=right(kind,inp.value,ans);
+  fb.append(el('p',ok?'ok':'no',ok?'Верно':'Не совпало'));
+  if(!ok)fb.append(el('pre',null,ans[0]));
+  fb.append(el('p',null,why));
+  if(!ok&&kind==='c'&&inp.value.trim())self('Мой вариант равносилен');
+  verdict(ok)}
+ function self(t){const b=el('button',null,t);b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);verdict(on)};fb.append(b)}
+ f.onsubmit=e=>{e.preventDefault();if(solo)check()};
+ return{box,st,check}}
+document.querySelectorAll('[data-drill]').forEach(h=>{
+ const s=el('span','score'),hd=el('h3',null,'Проверь себя. ');hd.append(s);h.append(hd);
+ const list=D[h.dataset.drill].map(d=>make(d,true,upd));
+ function upd(){s.textContent=list.filter(x=>x.st.ok).length+' из '+list.length}
+ list.forEach(x=>h.append(x.box));upd()});
+const mock=M.map(d=>make(d,false,mupd));let ran=false;
+function mupd(){if(ran)document.getElementById('mockscore').textContent='Верно '+mock.filter(x=>x.st.ok).length+' из '+mock.length}
+mock.forEach(x=>document.getElementById('mockq').append(x.box));
+document.getElementById('mockgo').onclick=()=>{ran=true;mock.forEach(x=>x.check())};
+
+const O=[["A | B","union","{2, 4, 6, 9}","AMB","Всё, что есть хотя бы в одном."],["A & B","intersection","{4, 6}","M","Только общее."],["A - B","difference","{2}","A","Есть в A, но нет в B."],["B - A","difference","{9}","B","Есть в B, но нет в A."],["A ^ B","symmetric_difference","{2, 9}","AB","Ровно в одном из двух."]];
+const ob=document.getElementById('opbtns');
+function op(i){const o=O[i];[...ob.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ for(const r of 'AMB'){const on=o[3].includes(r);document.getElementById('r'+r).classList.toggle('on',on);document.getElementById('t'+r).classList.toggle('on',on)}
+ document.getElementById('opout').textContent=o[0]+' → '+o[2];
+ const[l,r]=o[0].startsWith('B')?['B','A']:['A','B'];
+ const w=document.getElementById('opwhy');w.replaceChildren(o[4]+' Методом: ',el('code',null,l+'.'+o[1]+'('+r+')'))}
+O.forEach((o,i)=>{const b=el('button',null,o[0]);b.style.fontFamily='var(--mono)';b.onclick=()=>op(i);ob.append(b)});op(0);
+
+const g=i=>document.getElementById('sl-'+i);
+function draw(){
+ const s=g('s').value,v=['a','b','c'].map(k=>q(g(k).value)),bad=v.some(x=>x!==''&&!/^-?\d+$/.test(x));
+ const n=v.map(x=>x===''?null:+x),r=bad?null:pySlice(s,...n);
+ g('cells').replaceChildren(...[...s].map((ch,i)=>{const c=el('div','cell'+(r&&r.includes(i)?' on':''));c.append(el('span',null,i),el('b',null,ch===' '?'␣':ch),el('span',null,i-s.length));return c}));
+ if(!r){g('out').textContent=bad?'Введи целые числа':'ValueError';g('why').textContent=bad?'Или оставь поле пустым.':'Шаг не может быть 0.';return}
+ g('out').textContent='s['+v[0]+':'+v[1]+(v[2]!==''?':'+v[2]:'')+'] → "'+r.map(i=>s[i]).join('')+'"';
+ g('why').textContent=r.length?'Индексы по порядку: '+r.join(', '):'Пусто: в эту сторону от start до stop идти некуда.'}
+['s','a','b','c'].forEach(k=>g(k).addEventListener('input',draw));
+[["","3",""],["-3","",""],["","","2"],["","","-1"],["-1","-5","-1"]].forEach(x=>{const b=el('button',null,'['+x[0]+':'+x[1]+(x[2]?':'+x[2]:'')+']');b.style.fontFamily='var(--mono)';b.onclick=()=>{['a','b','c'].forEach((k,i)=>g(k).value=x[i]);draw()};g('ex').append(b)});
+draw();
+</script>
+</body>
+</html>
